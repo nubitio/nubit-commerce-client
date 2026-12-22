@@ -27,31 +27,21 @@ What a plan *means* (limits, features, which plan sells which add-on) stays in t
 
 ## Install
 
-The package is private: it is not on Packagist. Composer reads it straight from this repository over git, so on a
-developer's machine the GitHub SSH key is enough and no token is asked for. In the product's `composer.json`:
+The package is public on GitHub but not registered on Packagist. Composer reads it straight from this repository over
+git and HTTPS, with no token, on a developer's machine, in CI and in Docker builds. In the product's `composer.json`:
 
 ```json
 "repositories": [
-    {"type": "vcs", "url": "git@github.com:nubitio/nubit-commerce-client.git", "no-api": true}
+    {"type": "vcs", "url": "https://github.com/nubitio/nubit-commerce-client.git", "no-api": true}
 ],
 "require": {
     "nubitio/commerce-client": "^1.0"
 }
 ```
 
-`no-api` makes Composer clone with git (your SSH key) instead of calling GitHub's API, which would ask for a token.
-
-Where there is no SSH key (GitHub Actions, Docker builds), give git a read-only token for this repository and point the
-SSH address at HTTPS before `composer install`:
-
-```bash
-git config --global url."https://x-access-token:${COMMERCE_CLIENT_TOKEN}@github.com/nubitio/nubit-commerce-client".insteadOf \
-    "git@github.com:nubitio/nubit-commerce-client"
-```
-
-`COMMERCE_CLIENT_TOKEN` is a fine-grained personal access token with read-only *Contents* on this one repository, kept as
-a secret of each product. In a Dockerfile, pass it as a build secret (`RUN --mount=type=secret,id=commerce_client_token`)
-so it never lands in an image layer.
+`no-api` makes Composer clone with git instead of calling GitHub's API, whose limit for unauthenticated calls (60 an hour
+per IP) shared CI runners can reach. The package is therefore installed from source, so the machine or image stage that
+runs `composer install` needs `git`.
 
 ```yaml
 # config/packages/nubit_commerce_client.yaml
